@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherRead | Hybrid Book Recommendation System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            300: '#c4b5fd',
+                            400: '#a78bfa',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                            900: '#4c1d95',
+                            950: '#0b071e',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0b071e;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%),
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,0.2) 0, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(263,45%,20%,0.3) 0, transparent 50%);
+            background-attachment: fixed;
+        }
+        .glass-panel {
+            background: rgba(17, 12, 40, 0.65);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .glow-hover:hover {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+            border-color: rgba(139, 92, 246, 0.4);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 10, 36, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(139, 92, 246, 0.5);
+        }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen font-sans flex flex-col">
+
+    <!-- Header Section -->
+    <header class="border-b border-white/5 py-5 px-6 md:px-12 flex justify-between items-center glass-panel sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-brand-600 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-brand-500/20">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-brand-300 bg-clip-text text-transparent">AetherRead</h1>
+                <p class="text-xs text-brand-400 font-medium tracking-wider uppercase">Hybrid Recommendation Engine</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Engine Ready
+            </span>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto p-6 md:p-8 flex flex-col lg:flex-row gap-8">
+        <!-- Sidebar Controls -->
+        <div class="w-full lg:w-96 flex flex-col gap-6">
+            <div class="glass-panel rounded-2xl p-6 shadow-xl flex flex-col gap-6">
+                <div>
+                    <h2 class="text-lg font-bold text-white mb-1">Search Settings</h2>
+                    <p class="text-xs text-slate-400">Configure parameters for recommendation search.</p>
+                </div>
+
+                <!-- Search Mode Toggle -->
+                <div>
+                    <label class="block text-xs font-bold text-brand-300 uppercase tracking-wider mb-2">Search Mode</label>
+                    <div class="grid grid-cols-2 gap-2 bg-slate-900/60 p-1 rounded-xl border border-white/5">
+                        <button id="mode-title-btn" onclick="setSearchMode('title')" class="py-2.5 px-3 rounded-lg text-sm font-semibold transition-all duration-200 bg-brand-600 text-white shadow-md">
+                            Book Title
+                        </button>
+                        <button id="mode-user-btn" onclick="setSearchMode('user')" class="py-2.5 px-3 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200">
+                            User Profile
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input Field (Dynamic) -->
+                <div>
+                    <label id="input-label" class="block text-xs font-bold text-brand-300 uppercase tracking-wider mb-2" for="search-input">
+                        Select / Type Book Title
+                    </label>
+                    <div class="relative">
+                        <!-- Book Search Input with suggestions -->
+                        <div id="title-search-container" class="space-y-1">
+                            <input 
+                                type="text" 
+                                id="search-input-title" 
+                                list="books-datalist"
+                                placeholder="e.g. The Hobbit" 
+                                class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all text-white placeholder-slate-500"
+                            />
+                            <datalist id="books-datalist">
+                                {% for book in catalog %}
+                                <option value="{{ book.title }}"></option>
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        
+                        <!-- User Search Input with suggestions -->
+                        <div id="user-search-container" class="hidden space-y-1">
+                            <select 
+                                id="search-input-user" 
+                                class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all text-white"
+                            >
+                                <option value="" disabled selected>Select User ID</option>
+                                {% for uid in user_ids %}
+                                <option value="{{ uid }}">User {{ uid }} (Personalized)</option>
+                                {% endfor %}
+                                <option value="99">User 99 (New / Cold Start)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hybrid Weight (Alpha Slider) -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-bold text-brand-300 uppercase tracking-wider" for="alpha-slider">
+                            Hybrid Balance (&alpha;)
+                        </label>
+                        <span id="alpha-val-display" class="text-xs font-bold bg-brand-500/10 text-brand-400 px-2.5 py-0.5 rounded border border-brand-500/20">0.50</span>
+                    </div>
+                    <input 
+                        type="range" 
+                        id="alpha-slider" 
+                        min="0" 
+                        max="1" 
+                        step="0.05" 
+                        value="0.5" 
+                        oninput="updateAlpha(this.value)"
+                        class="w-full accent-brand-500 bg-slate-800 rounded-lg appearance-none h-1.5 cursor-pointer"
+                    />
+                    <div class="flex justify-between text-[10px] font-semibold text-slate-500 px-1">
+                        <span>COLLABORATIVE<br>(Ratings & Behavior)</span>
+                        <span class="text-right">CONTENT-BASED<br>(Gen & Metadata)</span>
+                    </div>
+                </div>
+
+                <!-- Limit Selector -->
+                <div>
+                    <label class="block text-xs font-bold text-brand-300 uppercase tracking-wider mb-2" for="limit-select">
+                        Recommendations Limit
+                    </label>
+                    <select id="limit-select" class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all text-white">
+                        <option value="3">Top 3 Results</option>
+                        <option value="5" selected>Top 5 Results</option>
+                        <option value="8">Top 8 Results</option>
+                    </select>
+                </div>
+
+                <!-- Search Button -->
+                <button 
+                    onclick="fetchRecommendations()" 
+                    class="w-full mt-2 bg-gradient-to-r from-brand-600 to-fuchsia-600 hover:from-brand-500 hover:to-fuchsia-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-brand-600/20 hover:shadow-brand-500/30 transition-all duration-200 flex items-center justify-center gap-2 group text-sm"
+                >
+                    Generate Recommendations
+                    <svg class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Quick Info/Catalog Panel -->
+            <div class="glass-panel rounded-2xl p-6 shadow-xl hidden lg:flex flex-col gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-white">Active Catalog Info</h3>
+                    <p class="text-xs text-slate-400">Total Books: <span class="text-brand-400 font-semibold">{{ catalog|length }}</span> | Users in System: <span class="text-brand-400 font-semibold">{{ user_ids|length }}</span></p>
+                </div>
+                <div class="text-xs text-slate-400 leading-relaxed space-y-2">
+                    <p>💡 <strong class="text-slate-300">Tip:</strong> Select User 99 to test the <span class="text-brand-300">Cold Start</span> scenario, which returns general catalog highlights.</p>
+                    <p>💡 <strong class="text-slate-300">Alpha Guide:</strong> Setting &alpha; = 1 uses only plot description/genre terms; &alpha; = 0 uses user-rating overlap.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Display Panel -->
+        <div class="flex-grow flex flex-col gap-6">
+            <!-- Loader -->
+            <div id="loader" class="hidden glass-panel rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-4 flex-grow">
+                <div class="relative w-12 h-12">
+                    <div class="absolute inset-0 rounded-full border-4 border-brand-500/20"></div>
+                    <div class="absolute inset-0 rounded-full border-4 border-t-brand-500 animate-spin"></div>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white text-lg">Synthesizing Recommendations</h4>
+                    <p class="text-slate-400 text-sm mt-1">Applying TF-IDF description vector mapping and collaborative matrix weights...</p>
+                </div>
+            </div>
+
+            <!-- Empty State / Splash -->
+            <div id="empty-state" class="glass-panel rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-5 flex-grow">
+                <div class="w-16 h-16 rounded-full bg-brand-500/10 flex items-center justify-center border border-brand-500/20 text-brand-400">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+                <div class="max-w-md">
+                    <h3 class="text-xl font-bold text-white mb-2">No recommendations generated yet</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Configure the settings on the left and select either a book title or a user profile. The system will blend content features with matrix ratings to display options.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-center mt-3">
+                    <span class="text-xs text-slate-400 font-semibold px-3 py-1.5 rounded-full bg-slate-900 border border-white/5">Popular Search:</span>
+                    <button onclick="quickSelectTitle('The Hobbit')" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 border border-brand-500/20 transition-all">"The Hobbit"</button>
+                    <button onclick="quickSelectTitle('Dune')" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 border border-brand-500/20 transition-all">"Dune"</button>
+                    <button onclick="quickSelectUser(1)" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 border border-brand-500/20 transition-all">User 1 (Fantasy)</button>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="hidden bg-rose-950/20 border border-rose-500/30 rounded-2xl p-6 flex items-start gap-4 shadow-xl">
+                <div class="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 mt-0.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="font-bold text-rose-200">System Error Occurred</h4>
+                    <p id="error-message" class="text-sm text-rose-300/80 mt-1"></p>
+                </div>
+            </div>
+
+            <!-- Main Results Wrapper -->
+            <div id="results-container" class="hidden flex flex-col gap-6">
+                <!-- Queried Node / Context Card -->
+                <div id="context-section" class="bg-gradient-to-r from-brand-950/40 via-brand-900/10 to-transparent border border-white/5 rounded-2xl p-6 shadow-lg">
+                    <div id="context-book" class="hidden flex flex-col md:flex-row items-center gap-5">
+                        <img id="context-book-img" src="" alt="Book Cover" class="w-20 h-28 object-cover rounded-lg shadow-md border border-white/10" />
+                        <div class="flex-grow text-center md:text-left">
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 border border-brand-500/30 mb-2">Target Subject Book</span>
+                            <h3 id="context-book-title" class="text-xl font-bold text-white"></h3>
+                            <p id="context-book-author" class="text-sm text-slate-400 mt-0.5"></p>
+                            <p id="context-book-desc" class="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed max-w-3xl"></p>
+                        </div>
+                    </div>
+                    <div id="context-user" class="hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30 mb-2">Target Subject User</span>
+                            <h3 id="context-user-title" class="text-xl font-bold text-white"></h3>
+                            <p id="context-user-status" class="text-sm text-slate-400 mt-0.5"></p>
+                        </div>
+                        <div id="context-user-ratings" class="flex flex-wrap gap-2 max-w-md">
+                            <!-- Populated rated books by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recommendations Tabs & Grid -->
+                <div class="space-y-4">
+                    <!-- Tabs for Title Mode -->
+                    <div id="comparison-tabs" class="flex border-b border-white/5 gap-1.5 pb-0.5">
+                        <button onclick="switchTab('hybrid')" id="tab-hybrid" class="py-2.5 px-4 text-xs font-bold uppercase tracking-wider border-b-2 border-brand-500 text-white transition-all">
+                            Hybrid Blend
+                        </button>
+                        <button onclick="switchTab('cbf')" id="tab-cbf" class="py-2.5 px-4 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
+                            Content-Based (TF-IDF)
+                        </button>
+                        <button onclick="switchTab('cf')" id="tab-cf" class="py-2.5 px-4 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all">
+                            Collaborative (Behavior)
+                        </button>
+                    </div>
+
+                    <!-- Grid of Recommended Cards -->
+                    <div id="recommendations-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <!-- Card dynamic generation -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+    <footer class="mt-auto border-t border-white/5 py-6 text-center text-xs text-slate-500">
+        <p>&copy; 2026 AetherRead Inc. All Rights Reserved. Built with Flask, Pandas, and Scikit-learn.</p>
+    </footer>
+
+    <script>
+        let currentMode = 'title';
+        let activeTab = 'hybrid';
+        let latestResponse = null;
+
+        // Sync Search Mode
+        function setSearchMode(mode) {
+            currentMode = mode;
+            const titleBtn = document.getElementById('mode-title-btn');
+            const userBtn = document.getElementById('mode-user-btn');
+            const titleContainer = document.getElementById('title-search-container');
+            const userContainer = document.getElementById('user-search-container');
+            const label = document.getElementById('input-label');
+            const tabs = document.getElementById('comparison-tabs');
+
+            if (mode === 'title') {
+                titleBtn.className = "py-2.5 px-3 rounded-lg text-sm font-semibold transition-all duration-200 bg-brand-600 text-white shadow-md";
+                userBtn.className = "py-2.5 px-3 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200";
+                titleContainer.classList.remove('hidden');
+                userContainer.classList.add('hidden');
+                label.innerText = "Select / Type Book Title";
+                tabs.classList.remove('hidden');
+            } else {
+                userBtn.className = "py-2.5 px-3 rounded-lg text-sm font-semibold transition-all duration-200 bg-brand-600 text-white shadow-md";
+                titleBtn.className = "py-2.5 px-3 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200";
+                userContainer.classList.remove('hidden');
+                titleContainer.classList.add('hidden');
+                label.innerText = "Select User Profile ID";
+                tabs.classList.add('hidden');
+            }
+        }
+
+        // Update Alpha Value HUD
+        function updateAlpha(value) {
+            document.getElementById('alpha-val-display').innerText = parseFloat(value).toFixed(2);
+        }
+
+        // Quick Selector functions
+        function quickSelectTitle(title) {
+            setSearchMode('title');
+            document.getElementById('search-input-title').value = title;
+            fetchRecommendations();
+        }
+
+        function quickSelectUser(userId) {
+            setSearchMode('user');
+            document.getElementById('search-input-user').value = userId;
+            fetchRecommendations();
+        }
+
+        // Tab Switching for Title comparisons
+        function switchTab(tab) {
+            activeTab = tab;
+            ['hybrid', 'cbf', 'cf'].forEach(t => {
+                const tabEl = document.getElementById(`tab-${t}`);
+                if (t === tab) {
+                    tabEl.className = "py-2.5 px-4 text-xs font-bold uppercase tracking-wider border-b-2 border-brand-500 text-white transition-all";
+                } else {
+                    tabEl.className = "py-2.5 px-4 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition-all";
+                }
+            });
+            renderCards();
+        }
+
+        // Hit API
+        async function fetchRecommendations() {
+            const emptyState = document.getElementById('empty-state');
+            const loader = document.getElementById('loader');
+            const errorState = document.getElementById('error-state');
+            const resultsContainer = document.getElementById('results-container');
+
+            // Find query
+            let query = "";
+            if (currentMode === 'title') {
+                query = document.getElementById('search-input-title').value;
+            } else {
+                query = document.getElementById('search-input-user').value;
+            }
+
+            if (!query) {
+                alert("Please input a valid selection.");
+                return;
+            }
+
+            // UI loading transition
+            emptyState.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+            errorState.classList.add('hidden');
+            loader.classList.remove('hidden');
+
+            const payload = {
+                type: currentMode,
+                query: query,
+                alpha: document.getElementById('alpha-slider').value,
+                top_n: document.getElementById('limit-select').value
+            };
+
+            try {
+                const response = await fetch('/recommend', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                loader.classList.add('hidden');
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || 'An error occurred fetching recommendations.');
+                }
+
+                latestResponse = result;
+                renderResultsHeader();
+                renderCards();
+                resultsContainer.classList.remove('hidden');
+
+            } catch (err) {
+                loader.classList.add('hidden');
+                errorState.classList.remove('hidden');
+                document.getElementById('error-message').innerText = err.message;
+            }
+        }
+
+        // Render Head Context Panel
+        function renderResultsHeader() {
+            const bookHeader = document.getElementById('context-book');
+            const userHeader = document.getElementById('context-user');
+
+            if (latestResponse.search_type === 'title') {
+                bookHeader.classList.remove('hidden');
+                userHeader.classList.add('hidden');
+
+                const tb = latestResponse.target_book;
+                document.getElementById('context-book-img').src = tb.image_url;
+                document.getElementById('context-book-title').innerText = tb.title;
+                document.getElementById('context-book-author').innerText = `by ${tb.author} | Genres: ${tb.genres}`;
+                document.getElementById('context-book-desc').innerText = tb.description;
+            } else {
+                userHeader.classList.remove('hidden');
+                bookHeader.classList.add('hidden');
+
+                document.getElementById('context-user-title').innerText = `Recommendations for User ID: ${latestResponse.user_id}`;
+                
+                const statusEl = document.getElementById('context-user-status');
+                const ratingsContainer = document.getElementById('context-user-ratings');
+                ratingsContainer.innerHTML = '';
+
+                if (latestResponse.is_cold_start) {
+                    statusEl.innerText = "New User Profile (No rated history found in dataset. Cold start algorithm initiated).";
+                    const span = document.createElement('span');
+                    span.className = "text-xs px-3 py-1 rounded bg-slate-900/60 border border-white/10 text-slate-400";
+                    span.innerText = "No activity logs";
+                    ratingsContainer.appendChild(span);
+                } else {
+                    statusEl.innerText = `Retrieved user rating profile history. (${latestResponse.user_ratings.length} rated entries):`;
+                    latestResponse.user_ratings.forEach(ratingObj => {
+                        const span = document.createElement('span');
+                        span.className = "text-[11px] font-medium px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-300";
+                        span.innerText = `${ratingObj.title}: ${ratingObj.rating}★`;
+                        ratingsContainer.appendChild(span);
+                    });
+                }
+            }
+        }
+
+        // Render card grids
+        function renderCards() {
+            const grid = document.getElementById('recommendations-grid');
+            grid.innerHTML = '';
+
+            let listToRender = [];
+            if (latestResponse.search_type === 'title') {
+                if (activeTab === 'cbf') {
+                    listToRender = latestResponse.cbf_recommendations;
+                } else if (activeTab === 'cf') {
+                    listToRender = latestResponse.cf_recommendations;
+                } else {
+                    listToRender = latestResponse.recommendations;
+                }
+            } else {
+                listToRender = latestResponse.recommendations;
+            }
+
+            if (!listToRender || listToRender.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-8 text-center text-slate-500">
+                        No matches met the similarity threshhold for this selection. Try adjusting the hybrid alpha settings.
+                    </div>
+                `;
+                return;
+            }
+
+            listToRender.forEach((book, index) => {
+                const card = document.createElement('div');
+                card.className = "glass-panel rounded-2xl p-5 glow-hover transition-all duration-300 flex flex-col gap-4 relative overflow-hidden group";
+
+                // Index indicator
+                const badge = document.createElement('div');
+                badge.className = "absolute top-0 right-0 bg-brand-600/30 text-brand-300 border-l border-b border-white/5 text-xs font-bold px-3 py-1 rounded-bl-xl";
+                badge.innerText = `#${index + 1}`;
+                card.appendChild(badge);
+
+                // Meta content wrapper
+                const bodyWrap = document.createElement('div');
+                bodyWrap.className = "flex gap-4 items-start";
+
+                const img = document.createElement('img');
+                img.src = book.image_url;
+                img.alt = book.title;
+                img.className = "w-16 h-24 object-cover rounded-lg shadow-md border border-white/10 flex-shrink-0 group-hover:scale-105 transition-transform duration-300";
+                bodyWrap.appendChild(img);
+
+                const infoWrap = document.createElement('div');
+                infoWrap.className = "flex-grow min-w-0";
+
+                const title = document.createElement('h4');
+                title.className = "font-bold text-white text-sm truncate pr-6";
+                title.innerText = book.title;
+                infoWrap.appendChild(title);
+
+                const author = document.createElement('p');
+                author.className = "text-xs text-slate-400 mt-0.5 truncate";
+                author.innerText = book.author;
+                infoWrap.appendChild(author);
+
+                const genres = document.createElement('div');
+                genres.className = "flex flex-wrap gap-1 mt-2.5";
+                book.genres.split(' ').forEach(genre => {
+                    const tag = document.createElement('span');
+                    tag.className = "text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-900 border border-white/5 text-slate-400";
+                    tag.innerText = genre;
+                    genres.appendChild(tag);
+                });
+                infoWrap.appendChild(genres);
+                bodyWrap.appendChild(infoWrap);
+                card.appendChild(bodyWrap);
+
+                // Plot desc
+                const desc = document.createElement('p');
+                desc.className = "text-xs text-slate-400 line-clamp-3 leading-relaxed mt-1 flex-grow";
+                desc.innerText = book.description;
+                card.appendChild(desc);
+
+                // Match Metric Score Panel
+                const scorePanel = document.createElement('div');
+                scorePanel.className = "mt-auto pt-3 border-t border-white/5 space-y-1.5";
+                
+                // Primary Blended score bar
+                const primaryScore = book.score;
+                const percent = Math.round(primaryScore * 100);
+                
+                const scoreHeader = document.createElement('div');
+                scoreHeader.className = "flex justify-between items-center text-[10px] font-bold text-brand-300 uppercase tracking-wider";
+                
+                let scoreLabel = "Match Strength";
+                if (latestResponse.search_type === 'title') {
+                    if (activeTab === 'cbf') scoreLabel = "Content Score";
+                    else if (activeTab === 'cf') scoreLabel = "Collaborative Score";
+                }
+                
+                scoreHeader.innerHTML = `<span>${scoreLabel}</span><span>${percent}%</span>`;
+                scorePanel.appendChild(scoreHeader);
+
+                const barWrap = document.createElement('div');
+                barWrap.className = "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-white/5";
+                const bar = document.createElement('div');
+                bar.className = "h-full bg-gradient-to-r from-brand-600 to-fuchsia-500 rounded-full transition-all duration-1000";
+                bar.style.width = '0%'; // will animate
+                barWrap.appendChild(bar);
+                scorePanel.appendChild(barWrap);
+
+                // Small breakdowns for hybrid
+                if ((latestResponse.search_type === 'user' || activeTab === 'hybrid') && book.cbf_score !== undefined) {
+                    const breakdown = document.createElement('div');
+                    breakdown.className = "flex justify-between text-[9px] text-slate-500 pt-1 font-semibold";
+                    breakdown.innerHTML = `
+                        <span>Content: ${Math.round(book.cbf_score * 100)}%</span>
+                        <span>Collaborative: ${Math.round(book.cf_score * 100)}%</span>
+                    `;
+                    scorePanel.appendChild(breakdown);
+                }
+
+                card.appendChild(scorePanel);
+                grid.appendChild(card);
+                
+                // Animate bar width in next frame
+                setTimeout(() => {
+                    bar.style.width = `${percent}%`;
+                }, 50);
+            });
+        }
+    </script>
+</body>
+</html>
